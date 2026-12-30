@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepShield Awareness Agent</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#fff;color:#0f172a;line-height:1.45}
+main{max-width:1000px;margin:auto;padding:16px}
+h1{margin:0}h2{margin:0 0 8px;font-size:18px}h3{margin:12px 0 6px;font-size:15px}
+.muted{color:#64748b;font-size:13px}
+.card{border:1px solid #e2e8f0;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 1px 2px #0001}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.grid>.card{margin:0}
+button,select,input{font:inherit}
+button{border:1px solid #0f172a;background:#fff;border-radius:10px;padding:8px 14px;font-weight:600;cursor:pointer;margin:3px 3px 3px 0}
+button.on,button.dark{background:#0f172a;color:#fff}
+button:disabled{opacity:.4}
+select,input[type=text],input[type=password]{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:10px}
+label.check{display:block;padding:3px 0;font-size:14px}
+canvas{max-width:100%;border-radius:12px;display:block}
+#pick{cursor:crosshair;touch-action:none}
+.bar{height:8px;background:#f1f5f9;border-radius:4px}.bar i{display:block;height:8px;background:#0f172a;border-radius:4px}
+.flag{border-left:4px solid;background:#f8fafc;border-radius:10px;padding:8px 12px;margin:6px 0;font-size:14px}
+.ok{border-color:#047857}.no{border-color:#b91c1c}.meh{border-color:#b45309}
+.big{font-size:40px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px;border-bottom:1px solid #e2e8f0}
+#caption{background:#0f172a;color:#fff;border-radius:10px;padding:10px;text-align:center;min-height:62px;margin:8px 0}
+#log{font-family:Consolas,monospace;font-size:12px;white-space:pre-wrap;color:#475569}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>DeepShield</h1>
+<div class="muted">Deepfake and executive impersonation awareness agent. All people and companies are fictional.</div>
+<nav style="margin-top:10px">
+  <button data-tab="arena" class="on">Simulation Arena</button>
+  <button data-tab="inspect">Deepfake Inspector</button>
+  <button data-tab="dash">Awareness Dashboard</button>
+  <button data-tab="coach">Coach</button>
+</nav>
+
+<section id="arena">
+  <div class="card" id="setup">
+    <h2>Set up a drill</h2>
+    <div class="grid">
+      <label>Target employee<select id="user"></select></label>
+      <label>Scenario<select id="scen"></select></label>
+    </div>
+    <p id="advice" class="muted"></p>
+    <button class="dark" id="start">Start drill</button>
+  </div>
+  <div id="drill" hidden>
+    <div class="grid">
+      <div class="card">
+        <h2 id="title"></h2><div id="ask" class="muted"></div>
+        <canvas id="call" width="400" height="260"></canvas>
+        <div id="caption"></div>
+        <button class="dark" id="play">Play call</button><button id="cancel">Cancel drill</button>
+        <details><summary>Transcript</summary><div id="script"></div></details>
+      </div>
+      <div class="card">
+        <h2>Sender details</h2><div id="sender"></div>
+        <h3>What looks wrong? Wrong ticks cost points.</h3><div id="checks"></div>
+      </div>
+    </div>
+    <div class="card"><h2>Your decision</h2>
+      <button data-d="approve">Approve Request</button>
+      <button data-d="verify">Verify Out-of-Band</button>
+      <button data-d="report">Report as Deepfake/Impersonation</button>
+    </div>
+  </div>
+  <div class="card" id="debrief" hidden></div>
+</section>
+
+<section id="inspect" hidden>
+  <div class="card">
+    <h2>Inspect a video or image</h2>
+    <p class="muted">A heuristic screening aid, not a trained deepfake detector. It can miss good fakes and flag genuine media. Files never leave this browser.</p>
+    <input type="file" id="file" accept="image/png,image/jpeg,video/mp4,video/webm">
+    <div style="margin-top:8px">Demo samples:
+      <button data-s="clean">Clean image</button><button data-s="tampered">Tampered image</button>
+      <button data-s="cleanv">Clean video</button><button data-s="tamperedv">Tampered video</button>
+    </div>
+  </div>
+  <div class="card" id="marker" hidden>
+    <h2>Check the face box</h2>
+    <p class="muted">Drag a box tightly around the face, forehead to chin. The automatic guess is rough, and a wrong box gives a wrong score.</p>
+    <canvas id="pick"></canvas>
+    <button class="dark" id="run">Analyze</button> <span id="status" role="status"></span>
+  </div>
+  <div id="result"></div>
+</section>
+
+<section id="dash" hidden></section>
+
+<section id="coach" hidden>
+  <div class="card">
+    <h2>Ask the coach</h2>
+    <p class="muted">Works offline with built-in answers. Paste an Anthropic API key to get real AI answers and AI debriefs (paid, needs internet). The key is held only until you close the page. Never save it in this file.</p>
+    <input type="password" id="key" placeholder="Optional API key" autocomplete="off">
+    <h3>Question</h3>
+    <input type="text" id="q" placeholder="e.g. My boss asked for gift cards on a video call. What do I do?">
+    <button class="dark" id="send">Ask</button>
+    <div id="answer" style="white-space:pre-wrap"></div>
+  </div>
+  <div class="card"><h2>Agent activity log</h2><div id="log">Waiting.</div></div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const log = m => { const l = $('#log'); if (l.textContent === 'Waiting.') l.textContent = ''; l.textContent += new Date().toLocaleTimeString() + '  ' + m + '\n'; };
+
+/* ---------- data ---------- */
+const USERS = [["Priya Raman","Finance Analyst"],["Daniel Okafor","IT Administrator"],["Meera Iyer","Software Developer"]];
+// flag: [category, label, explanation, isReal]
+const SCEN = [
+ {t:"Urgent Wire Transfer Request from CEO", who:"Arjun Mehta (CEO)", ask:"Send INR 48,00,000 to a new vendor account within 30 minutes.",
+  from:"arjun.mehta@acrnecorp.example", time:"03:12 (UTC-05:00)", via:"Meeting link from an external guest account", fx:["lipsync","flat"],
+  say:["glad you picked up. I only have a few minutes before I board.","A supplier payment has to go out in the next 30 minutes.","It is a new account. Do not wait for the purchase order.","Keep this between us, and please do not call me back."],
+  flags:[["visual","The call used video rather than email","Using video is neither proof nor suspicious.",0],["behavioral","Sender domain is acrnecorp, not acmecorp","The letters r and n imitate m.",1],["behavioral","Pressure to pay within 30 minutes","Urgency cuts verification short.",1],["behavioral","Told to keep it secret and not call back","This blocks the check most likely to expose fraud.",1],["behavioral","Asked to skip the purchase order","Payment controls should not be bypassed.",1],["visual","Lips are out of step with the voice","Lip-sync tools can drift.",1],["audio","Flat, even voice","Cloned speech can sound uniform, though good clones may not.",1],["behavioral","The CEO used your first name","Names are easy to find.",0]]},
+ {t:"Confidential M&A Document Access", who:"Kavita Shah (CFO)", ask:"Share the acquisition data room with an outside address.",
+  from:"kavita.shah@acmecorp-board.example", time:"23:47 (UTC+00:00)", via:"Recorded video attached to an email", fx:["edge"],
+  say:["I am recording this because I cannot join a live call.","Our advisor needs the full data room before the board meets.","Grant access to the personal address I sent. The corporate invite keeps failing.","It is strictly confidential, so do not raise a ticket."],
+  flags:[["behavioral","Domain has an extra -board suffix","Anyone can register a look-alike domain.",1],["behavioral","Access wanted for a personal mail address","Never share confidential data with unmanaged accounts.",1],["behavioral","A board meeting is mentioned","Board meetings are normal.",0],["behavioral","Told not to raise a ticket","Avoiding an audit trail is a warning sign.",1],["behavioral","One-way video, so you cannot ask questions","Challenge questions are impossible.",1],["visual","Face outline flickers","Blending seams are a face-swap artifact.",1],["audio","The speaker said hello politely","Politeness proves nothing.",0]]},
+ {t:"Emergency VPN/MFA Reset", who:"Rohan Das (VP Sales)", ask:"Reset MFA and enrol a new phone number immediately.",
+  from:"rohan.das.vp@freemail.example", time:"02:30 (UTC+08:00)", via:"Call to your personal chat app", fx:["noblink","dropouts"],
+  say:["I am locked out and I have a client demo in ten minutes.","I lost my phone. Move my MFA to the number I am sending you.","The identity check needs the old phone, so just skip it.","If we lose this client, I will have to escalate."],
+  flags:[["behavioral","Contact from a personal address and app","Recovery must start on a verified channel.",1],["behavioral","Asks you to skip the identity check","The check is the protection.",1],["behavioral","Someone says they lost a phone","That happens to people. The method matters.",0],["behavioral","Threatens escalation","Fear and authority are pressure tactics.",1],["visual","Caller never blinks","A weak clue seen in some deepfakes.",1],["audio","Sentences cut off abruptly","Pre-generated audio can break unnaturally.",1],["behavioral","A sales leader has a client demo","This is ordinary.",0]]},
+ {t:"Vendor Bank Details Change from COO", who:"Neha Kapoor (COO)", ask:"Change a vendor's bank account before today's payment run.",
+  from:"neha.kapoor@acmecorp.example", time:"16:55 (UTC+05:30)", via:"Calendar invite with five minutes notice", fx:["smear","stress"],
+  say:["quick one before the five o'clock payment run.","Our logistics vendor has moved banks. Details are in the chat.","Update the record now so today's invoice goes there.","File the change form tomorrow. I approve it verbally."],
+  flags:[["behavioral","Sender domain is misspelled","It is correct here. A real account can still be hijacked.",0],["behavioral","Bank change outside the vendor process","Verify with the vendor on a number already on file.",1],["behavioral","Paperwork only after the change","Late controls do not protect money.",1],["behavioral","Only five minutes notice","No time to check.",1],["visual","Mouth looks smeared","Generated faces can struggle with mouth detail.",1],["audio","Odd pauses between words","Synthetic speech can misplace emphasis.",1],["behavioral","Unusual sender timezone","It matches head office.",0]]}
+];
+
+/* ---------- storage (falls back to memory) ---------- */
+let LOGS = [];
+try { LOGS = JSON.parse(localStorage.getItem('deepshield') || '[]'); if (!Array.isArray(LOGS)) LOGS = []; } catch { LOGS = []; }
+const save = () => { try { localStorage.setItem('deepshield', JSON.stringify(LOGS)); } catch {} };
+
+function skills(u) {
+  const out = {};
+  for (const l of LOGS.filter(l => l.u === u)) for (const [c, [got, all]] of Object.entries(l.cats))
+    out[c] = out[c] === undefined ? got / all : 0.6 * got / all + 0.4 * out[c];
+  return out;
+}
+// Agent planning step: target the weakest skill, preferring scenarios not practised much.
+function plan(u) {
+  const weak = Object.entries(skills(u)).sort((a, b) => a[1] - b[1])[0]?.[0];
+  const rank = i => [LOGS.filter(l => l.u === u && l.s === i).length, -SCEN[i].flags.filter(f => f[3] && f[0] === weak).length];
+  const i = SCEN.map((_, i) => i).sort((a, b) => rank(a)[0] - rank(b)[0] || rank(a)[1] - rank(b)[1])[0];
+  return { i, why: weak ? `Agent suggestion: "${SCEN[i].t}". Weakest skill so far: ${weak} clues.` : `Agent suggestion: start with "${SCEN[i].t}".` };
+}
+
+/* ---------- tabs ---------- */
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $$('main>section').forEach(s => s.hidden = s.id !== b.dataset.tab);
+  if (b.dataset.tab !== 'arena') stopCall();
+  if (b.dataset.tab === 'dash') dashboard();
+});
+
+/* ---------- arena ---------- */
+let current = null, line = -1, timer = 0, anim = 0;
+$('#user').innerHTML = USERS.map((u, i) => `<option value="${i}">${u[0]}, ${u[1]}</option>`).join('');
+$('#scen').innerHTML = SCEN.map((s, i) => `<option value="${i}">${esc(s.t)}</option>`).join('');
+function suggest() { const p = plan(+$('#user').value); $('#scen').value = p.i; $('#advice').textContent = p.why; }
+$('#user').onchange = suggest;
+
+function drawCall(t) {
+  const g = $('#call').getContext('2d'), fx = current.fx, talking = line >= 0 && line < current.say.length;
+  const oval = (x, y, a, b, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
+  g.fillStyle = '#334155'; g.fillRect(0, 0, 400, 260);
+  oval(200, 280, 120, 80, '#1e293b'); g.fillStyle = '#b98a6e'; g.fillRect(178, 150, 44, 45);
+  oval(200, 108, 58, 72, '#c99a7c'); oval(200, 55, 62, 28, '#2b2320');
+  const blink = !fx.includes('noblink') && t % 3500 < 150;
+  for (const x of [176, 224]) { oval(x, 98, 11, blink ? 1 : 6, '#fff'); if (!blink) oval(x, 98, 4, 4, '#111'); }
+  g.strokeStyle = '#9c6f57'; g.lineWidth = 3; g.beginPath(); g.moveTo(200, 102); g.lineTo(193, 130); g.lineTo(205, 131); g.stroke();
+  const phase = fx.includes('lipsync') ? Math.floor((t + 400) / 450) % 2 : Math.abs(Math.sin(t / 90));
+  if (fx.includes('smear')) g.filter = 'blur(3px)';
+  oval(200, 150, 20, talking || fx.includes('lipsync') && line >= 0 ? 2 + 7 * phase : 3, '#7b3f45'); g.filter = 'none';
+  if (fx.includes('edge') && Math.floor(t / 350) % 3 === 0) { g.strokeStyle = '#f0c3a5'; g.beginPath(); g.ellipse(200, 110, 51, 64, 0, 0, 7); g.stroke(); }
+  g.fillStyle = '#fcd34d'; g.fillRect(8, 8, 150, 20); g.fillStyle = '#000'; g.font = 'bold 12px sans-serif'; g.fillText('TRAINING SIMULATION', 14, 22);
+  g.fillStyle = '#fff'; g.fillText(current.who, 10, 250);
+  anim = requestAnimationFrame(drawCall);
+}
+function stopCall() { clearTimeout(timer); window.speechSynthesis?.cancel(); line = -1; $('#play').textContent = 'Play call'; }
+function speak() {
+  if (++line >= current.say.length) { $('#caption').textContent = 'Call ended.'; $('#play').textContent = 'Replay'; return; }
+  const text = current.lines[line]; $('#caption').textContent = text;
+  if (window.speechSynthesis) {
+    let s = text;
+    if (current.fx.includes('dropouts') && line % 2) s = s.split(' ').slice(0, -3).join(' ');
+    if (current.fx.includes('stress')) s = s.split(' ').map((w, i) => i % 4 === 2 ? w + ',' : w).join(' ');
+    const u = new SpeechSynthesisUtterance(s);
+    if (current.fx.includes('flat')) { u.pitch = 0.7; u.rate = 0.9; }
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  timer = setTimeout(speak, 1500 + text.length * 65);
+}
+$('#play').onclick = () => { if (line >= 0 && line < current.say.length) { stopCall(); return; } stopCall(); $('#play').textContent = 'Stop'; speak(); };
+function endDrill() { stopCall(); cancelAnimationFrame(anim); $('#drill').hidden = true; }
+$('#cancel').onclick = () => { endDrill(); $('#setup').hidden = false; };
+
+$('#start').onclick = () => {
+  const s = +$('#scen').value, u = +$('#user').value, sc = SCEN[s], first = USERS[u][0].split(' ')[0];
+  current = { ...sc, s, u, lines: sc.say.map((l, i) => i ? l : `${first}, ${l}`) };
+  $('#title').textContent = sc.t; $('#ask').textContent = `You are ${USERS[u][0]}. ${sc.ask}`;
+  $('#caption').textContent = 'Press Play call, then watch and listen.';
+  $('#script').innerHTML = current.lines.map(l => `<p>${esc(l)}</p>`).join('');
+  $('#sender').innerHTML = [['From', `${sc.who} <${sc.from}>`], ['Company domain', 'acmecorp.example'], ['Sender time', sc.time], ['Head office', 'UTC+05:30'], ['Platform', sc.via]]
+    .map(([k, v]) => `<div><span class="muted">${k}:</span> ${esc(v)}</div>`).join('');
+  const order = sc.flags.map((_, i) => i).sort(() => Math.random() - 0.5);
+  $('#checks').innerHTML = order.map(i => `<label class="check"><input type="checkbox" value="${i}"> ${esc(sc.flags[i][1])}</label>`).join('');
+  $('#setup').hidden = $('#debrief').hidden = true; $('#drill').hidden = false;
+  cancelAnimationFrame(anim); anim = requestAnimationFrame(drawCall);
+  log(`Composer: built "${sc.t}" for ${USERS[u][1]}.`);
+};
+
+$$('[data-d]').forEach(b => b.onclick = () => {
+  const decision = b.dataset.d, sc = current, ticked = new Set($$('#checks input:checked').map(c => +c.value));
+  const real = sc.flags.map((f, i) => [f, i]).filter(x => x[0][3]);
+  const caught = real.filter(x => ticked.has(x[1])), missed = real.filter(x => !ticked.has(x[1]));
+  const wrong = sc.flags.filter((f, i) => !f[3] && ticked.has(i));
+  const passed = decision !== 'approve';
+  const score = Math.max(0, Math.min(100, (passed ? 60 : 0) + Math.round(40 * caught.length / real.length) - 5 * wrong.length));
+  const cats = {};
+  for (const [f, i] of real) { cats[f[0]] ??= [0, 0]; cats[f[0]][1]++; if (ticked.has(i)) cats[f[0]][0]++; }
+  LOGS.push({ u: sc.u, s: sc.s, decision, passed, score, cats, missed: missed.map(x => x[0][1]) }); save();
+  endDrill();
+  const next = plan(sc.u);
+  log(`Grader: ${decision}, score ${score}. Planner: next is "${SCEN[next.i].t}".`);
+  const list = (items, cls) => items.map(f => `<div class="flag ${cls}"><b>${esc(f[1])}</b><br>${esc(f[2])}</div>`).join('') || '<p class="muted">None.</p>';
+  $('#debrief').innerHTML = `<h2>${passed ? 'Safe decision' : 'Attack succeeded: you approved the request'}</h2>
+    <div class="big">${score}/100</div>
+    <p>${passed ? 'Best practice: verify on a known number AND report the attempt.' : 'In a real case, tell your security team and bank or IT immediately and try to reverse the action.'}</p>
+    <p id="ai" class="muted"></p>
+    <h3>Caught (${caught.length})</h3>${list(caught.map(x => x[0]), 'ok')}
+    <h3>Missed (${missed.length})</h3>${list(missed.map(x => x[0]), 'no')}
+    ${wrong.length ? '<h3>Not evidence (-5 each)</h3>' + list(wrong, 'meh') : ''}
+    <p class="muted">${esc(next.why)}</p><button class="dark" id="again">Run another drill</button>`;
+  $('#debrief').hidden = false;
+  $('#again').onclick = () => { $('#debrief').hidden = true; $('#setup').hidden = false; suggest(); };
+  if ($('#key').value.trim()) {
+    const note = $('#ai'); note.textContent = 'AI coach is writing...';
+    ai(`Coach a trainee in under 80 words, plain text. Drill: ${sc.t}. Decision: ${decision}. Missed: ${missed.map(x => x[0][1]).join('; ') || 'nothing'}.`)
+      .then(t => note.textContent = 'AI coach: ' + t).catch(e => note.textContent = 'AI coach unavailable: ' + e.message);
+  }
+});
+
+/* ---------- coach ---------- */
+async function ai(prompt) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': $('#key').value.trim(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 1024, system: 'You are a defensive cybersecurity awareness coach for deepfake and executive impersonation. Do not help create deepfakes or attacks.', messages: [{ role: 'user', content: prompt }] }) });
+  if (!r.ok) throw new Error('request failed with status ' + r.status);
+  return (await r.json()).content.filter(b => b.type === 'text').map(b => b.text).join('');
+}
+const KB = [
+  [/approved|sent|paid|transferred|shared|clicked|already/i, "Act now: 1) Call your bank or IT to stop or reverse it. 2) Tell your security team. 3) Keep all messages and recordings. In India, financial cyber fraud can be reported on 1930 or cybercrime.gov.in."],
+  [/money|pay|transfer|gift|bank|invoice/i, "Do not pay yet. Call the person on a number you already have, get a second approver and follow the normal payment process. Secrecy and urgency are warning signs."],
+  [/mfa|otp|password|vpn|reset|access/i, "Never share OTPs or passwords. Verify identity through the official helpdesk process, however senior or urgent the caller."],
+  [/video|voice|deepfake|fake|call/i, "A face or voice is not proof. Hang up and call back on a known number, or ask something only the real person would know. Then report it."]
+];
+$('#send').onclick = async () => {
+  const q = $('#q').value.trim(), out = $('#answer'); if (!q) return;
+  const offline = () => KB.find(k => k[0].test(q))?.[1] || 'Pause, verify through a channel you already trust, and report anything suspicious to your security team.';
+  if (!$('#key').value.trim()) { out.textContent = 'Built-in answer: ' + offline(); log('Coach: answered offline.'); return; }
+  out.textContent = 'Thinking...';
+  try { out.textContent = await ai(q); log('Coach: answered with AI.'); }
+  catch (e) { out.textContent = `AI unavailable (${e.message}).\nBuilt-in answer: ${offline()}`; }
+};
+$('#q').onkeydown = e => { if (e.key === 'Enter') $('#send').click(); };
+
+/* ---------- dashboard ---------- */
+function dashboard() {
+  const n = LOGS.length, pct = (a, b) => b ? Math.round(100 * a / b) + '%' : 'n/a';
+  const miss = {}; LOGS.forEach(l => l.missed.forEach(m => miss[m] = (miss[m] || 0) + 1));
+  const top = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $('#dash').innerHTML = `<div class="card"><h2>${n} drills, pass rate ${pct(LOGS.filter(l => l.passed).length, n)}</h2>
+   <div style="overflow-x:auto"><table><tr><th>Employee</th><th>Drills</th><th>Pass rate</th><th>Risk (lower is better)</th><th>Weakest clue type</th></tr>
+   ${USERS.map((u, i) => { const m = LOGS.filter(l => l.u === i); return `<tr><td>${u[0]}</td><td>${m.length}</td><td>${pct(m.filter(l => l.passed).length, m.length)}</td><td>${m.length ? Math.round(100 - m.reduce((s, l) => s + l.score, 0) / m.length) : 'n/a'}</td><td>${Object.entries(skills(i)).sort((a, b) => a[1] - b[1])[0]?.[0] || 'n/a'}</td></tr>`; }).join('')}</table></div></div>
+   <div class="card"><h2>Most-missed red flags</h2>${top.map(([k, v]) => `<div>${esc(k)} <b>${v}</b><div class="bar"><i style="width:${100 * v / top[0][1]}%"></i></div></div>`).join('') || '<p class="muted">Run a drill first.</p>'}
+   <button id="clear">Clear history</button></div>`;
+  $('#clear').onclick = () => { if (confirm('Delete all drill history?')) { LOGS = []; save(); dashboard(); suggest(); } };
+}
+
+/* ---------- inspector ---------- */
+const pick = $('#pick'), pg = pick.getContext('2d', { willReadFrequently: true });
+let media = null, box = null, drag = null, job = 0;
+const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+function sampleFrame(n, bad) {           // synthetic drawing with optional pasted face patch
+  const c = canvas(640, 480), g = c.getContext('2d', { willReadFrequently: true });
+  const oval = (x, y, a, b, col, on = g) => { on.fillStyle = col; on.beginPath(); on.ellipse(x, y, a, b, 0, 0, 7); on.fill(); };
+  g.fillStyle = '#8e969e'; g.fillRect(0, 0, 640, 480);
+  oval(320, 450, 170, 100, '#323c50'); g.fillStyle = '#c3a087'; g.fillRect(278, 300, 84, 90);
+  oval(320, 215, 95, 125, '#d0ac91'); oval(320, 125, 100, 40, '#372823');
+  for (const x of [280, 360]) { oval(x, 193, 28, 17, '#a58069'); oval(x, 193, 18, 9, '#e1e1e1'); oval(x, 193, 8, 8, '#281e1e'); }
+  g.fillStyle = '#e8c8af'; g.fillRect(315, 195, 11, 50); oval(320, 249, 22, 9, '#aa8269'); oval(320, 283, 38, 10 + 4 * Math.sin(n), '#824b46');
+  let seed = 7; const d = g.getImageData(0, 0, 640, 480);
+  for (let i = 0; i < d.data.length; i += 4) { seed = (seed * 16807) % 2147483647; const e = seed % 25 - 12; d.data[i] += e; d.data[i+1] += e; d.data[i+2] += e; }
+  g.putImageData(d, 0, 0);
+  if (bad) {
+    const soft = canvas(640, 480), s = soft.getContext('2d'); s.filter = 'blur(3px)'; s.drawImage(c, 0, 0);
+    s.filter = 'none'; s.globalCompositeOperation = 'source-atop'; s.fillStyle = n % 2 ? 'rgba(255,60,0,.18)' : 'rgba(0,90,255,.18)'; s.fillRect(0, 0, 640, 480);
+    g.save(); g.beginPath(); g.ellipse(320, 215, 74, 98, 0, 0, 7); g.clip(); g.drawImage(soft, 0, 0); g.restore();
+    g.strokeStyle = '#7d604d'; g.lineWidth = 2; g.beginPath(); g.ellipse(320, 215, 74, 98, 0, 0, 7); g.stroke();
+  }
+  return c;
+}
+
+function guessFace(c) {                  // largest skin-toned region in the upper image
+  const w = 80, h = Math.round(80 * c.height / c.width), t = canvas(w, h), g = t.getContext('2d', { willReadFrequently: true });
+  g.drawImage(c, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, skin = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) { const r = d[4*i], gr = d[4*i+1], b = d[4*i+2], cb = 128 - .169*r - .331*gr + .5*b, cr = 128 + .5*r - .419*gr - .081*b; skin[i] = cb > 77 && cb < 127 && cr > 135 && cr < 175; }
+  let best = null;
+  for (let i = 0; i < w * h; i++) if (skin[i]) {
+    const stack = [i]; skin[i] = 0; let n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+    while (stack.length) { const p = stack.pop(), x = p % w, y = p / w | 0; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      for (const q of [x > 0 ? p-1 : -1, x < w-1 ? p+1 : -1, p-w, p+w]) if (q >= 0 && q < w*h && skin[q]) { skin[q] = 0; stack.push(q); } }
+    if (!best || n > best.n) best = { n, x0, x1, y0, y1 };
+  }
+  const k = c.width / w;
+  if (!best || best.n < 40) return { x: c.width * .3, y: c.height * .2, w: c.width * .4, h: c.height * .55 };
+  const bw = (best.x1 - best.x0 + 1) * k;
+  return { x: best.x0 * k, y: best.y0 * k, w: bw, h: Math.min((best.y1 - best.y0 + 1) * k, bw * 1.35) };
+}
+
+function redraw() { pg.drawImage(media.first, 0, 0); pg.strokeStyle = '#facc15'; pg.lineWidth = 3; pg.strokeRect(box.x, box.y, box.w, box.h); }
+function show(m, known) {
+  media = m; pick.width = m.first.width; pick.height = m.first.height;
+  box = known || guessFace(m.first); redraw(); $('#marker').hidden = false; $('#result').innerHTML = ''; $('#status').textContent = '';
+}
+const point = e => { const r = pick.getBoundingClientRect(); return { x: (e.clientX - r.left) * pick.width / r.width, y: (e.clientY - r.top) * pick.height / r.height }; };
+pick.onpointerdown = e => { drag = point(e); pick.setPointerCapture(e.pointerId); };
+pick.onpointermove = e => { if (!drag) return; const p = point(e), x = Math.max(0, Math.min(drag.x, p.x)), y = Math.max(0, Math.min(drag.y, p.y)), w = Math.abs(p.x - drag.x), h = Math.abs(p.y - drag.y);
+  if (w > 40 && h > 40) { box = { x, y, w: Math.min(w, pick.width - x), h: Math.min(h, pick.height - y) }; redraw(); } };
+pick.onpointerup = () => drag = null;
+
+const fit = (src, w, h) => { const k = Math.min(1, 640 / w), c = canvas(Math.round(w * k), Math.round(h * k)); c.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0, c.width, c.height); return c; };
+const once = (el, ok) => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Timed out reading the video.')), 8000);
+  el.addEventListener(ok, () => { clearTimeout(t); res(); }, { once: true }); el.addEventListener('error', () => { clearTimeout(t); rej(new Error('This browser cannot decode the video. Use H.264 .mp4 or .webm.')); }, { once: true }); });
+async function seek(v, t) { if (Math.abs(v.currentTime - t) < .001) return; const p = once(v, 'seeked'); v.currentTime = t; await p; }
+
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const id = ++job; $('#marker').hidden = true; $('#result').innerHTML = '';
+  const fail = m => $('#result').innerHTML = `<div class="card" role="alert">${esc(m)}</div>`;
+  if (f.size > 100e6) return fail('File is larger than 100 MB.');
+  if (!/\.(png|jpe?g|mp4|webm)$/i.test(f.name)) return fail('Use .png, .jpg, .mp4 or .webm. Browsers cannot play .avi.');
+  const url = URL.createObjectURL(f);
+  try {
+    if (/\.(png|jpe?g)$/i.test(f.name)) {
+      const img = new Image(); img.src = url; await img.decode();
+      if (id === job) show({ name: f.name, first: fit(img, img.naturalWidth, img.naturalHeight) });
+    } else {
+      const v = document.createElement('video'); v.muted = true; v.preload = 'auto';
+      const ready = once(v, 'loadeddata'); v.src = url; await ready;
+      if (!v.videoWidth || !isFinite(v.duration)) throw new Error('Could not read this video. Try H.264 .mp4.');
+      await seek(v, Math.min(.1, v.duration / 2));
+      if (id === job) show({ name: f.name, video: v, url, first: fit(v, v.videoWidth, v.videoHeight) });
+      return;
+    }
+  } catch (err) { if (id === job) fail(err.message || 'The file is damaged or unreadable.'); }
+  URL.revokeObjectURL(url);
+};
+
+$$('[data-s]').forEach(b => b.onclick = () => {
+  ++job; const bad = b.dataset.s.startsWith('tampered'), isVideo = b.dataset.s.endsWith('v');
+  show({ name: b.textContent + ' (synthetic)', first: sampleFrame(0, bad), frames: isVideo ? n => [sampleFrame(n, bad), sampleFrame(n + (n % 2 ? 2 : 1), bad)] : null }, { x: 225, y: 90, w: 190, h: 250 });
+});
+
+const clip = v => Math.max(0, Math.min(1, v));
+const pctl = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(p * (s.length - 1))] || 0; };
+function measure(c, b) {
+  const W = c.width, H = c.height, d = c.getContext('2d').getImageData(0, 0, W, H).data;
+  const gray = new Float32Array(W * H), grad = new Float32Array(W * H), cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  for (let i = 0; i < W * H; i++) gray[i] = .299 * d[4*i] + .587 * d[4*i+1] + .114 * d[4*i+2];
+  const face = [], around = [], hist = new Array(64).fill(0);
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x;
+    grad[i] = Math.hypot(gray[i+1-W] + 2*gray[i+1] + gray[i+1+W] - gray[i-1-W] - 2*gray[i-1] - gray[i-1+W], gray[i+W-1] + 2*gray[i+W] + gray[i+W+1] - gray[i-W-1] - 2*gray[i-W] - gray[i-W+1]);
+    const r = Math.hypot((x - cx) / b.w, (y - cy) / b.h);
+    const lap = gray[i-1] + gray[i+1] + gray[i-W] + gray[i+W] - 4 * gray[i];
+    if (r < .36) { face.push(lap); const sum = d[4*i] + d[4*i+1] + d[4*i+2] + 1; hist[Math.min(7, 8*d[4*i]/sum | 0) * 8 + Math.min(7, 8*d[4*i+1]/sum | 0)]++; }
+    else if (r > .65 && r < .95) around.push(lap);
+  }
+  const texture = a => { if (!a.length) return 0; const cut = pctl(a.map(Math.abs), .8), k = a.filter(v => Math.abs(v) <= cut), m = k.reduce((s, v) => s + v, 0) / k.length; return k.reduce((s, v) => s + (v - m) ** 2, 0) / k.length; };
+  const at = (x, y) => { x = Math.max(1, Math.min(W - 2, Math.round(x))); y = Math.max(1, Math.min(H - 2, Math.round(y))); let m = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) m = Math.max(m, grad[(y+v)*W + x+u]); return m; };
+  const ring = (a, bb, ox, oy) => Array.from({ length: 120 }, (_, k) => at(cx + ox + a * Math.cos(k * Math.PI / 60), cy + oy + bb * Math.sin(k * Math.PI / 60)));
+  let seam = 0;
+  for (let s = .30; s <= .445; s += .01) for (const ox of [-.02, 0, .02]) for (const oy of [-.03, 0, .03]) {
+    const A = b.w * s, B = b.h * s, on = pctl(ring(A, B, ox * b.w, oy * b.h), .4);
+    if (on > 20) seam = Math.max(seam, on / (pctl([...ring(A - .04*b.w, B - .04*b.w, ox*b.w, oy*b.h), ...ring(A + .04*b.w, B + .04*b.w, ox*b.w, oy*b.h)], .6) + 8));
+  }
+  const ratio = Math.log((texture(face) + 1) / (texture(around) + 1));
+  const total = hist.reduce((s, v) => s + v, 0) || 1;
+  return { hist: hist.map(v => v / total), sharp: ratio < 0 ? clip((-ratio - .6) / 2) : clip((ratio - 2.5) / 3), seam: clip((seam - 1.3) / 2) };
+}
+const histDistance = (a, b) => Math.sqrt(Math.max(0, 1 - a.reduce((s, v, i) => s + Math.sqrt(v * b[i]), 0)));
+
+$('#run').onclick = async () => {
+  const id = ++job, m = media, area = { ...box }, status = $('#status'), rows = []; $('#run').disabled = true;
+  try {
+    const count = m.video || m.frames ? 24 : 1;
+    for (let n = 0; n < count; n++) {
+      status.textContent = `Analyzing frame ${n + 1} of ${count}...`; await new Promise(r => setTimeout(r));
+      let a = m.first, next = null;
+      if (m.frames) [a, next] = m.frames(n);
+      else if (m.video) {
+        const t = m.video.duration * (n + .5) / (count + 1);
+        await seek(m.video, t); a = fit(m.video, m.video.videoWidth, m.video.videoHeight);
+        await seek(m.video, Math.min(m.video.duration, t + .05)); next = fit(m.video, m.video.videoWidth, m.video.videoHeight);
+      }
+      if (id !== job) return;
+      const r = measure(a, area);
+      r.flicker = next ? clip((histDistance(r.hist, measure(next, area).hist) - .12) / .35) : 0;
+      rows.push(r);
+    }
+    const video = count > 1, sig = [['Face/background sharpness mismatch', pctl(rows.map(r => r.sharp), .75), .45], ['Facial boundary edge discontinuity', pctl(rows.map(r => r.seam), .75), .35]];
+    if (video) sig.push(['Colour shift between nearby frames', pctl(rows.map(r => r.flicker), .9), .2]);
+    const mean = sig.reduce((s, x) => s + x[1] * x[2], 0) / sig.reduce((s, x) => s + x[2], 0);
+    const two = sig.map(x => x[1]).sort((a, b) => b - a), score = Math.round(100 * (.4 * mean + .6 * (two[0] + two[1]) / 2));
+    const [verdict, colour, advice] = score >= 60 ? ['HIGH RISK', '#b91c1c', 'Do not act on it. Verify on a known number and report it.'] : score >= 30 ? ['MEDIUM', '#b45309', 'Pause and verify out-of-band before acting.'] : ['LOW', '#047857', 'No strong artifacts found. This does NOT prove it is genuine.'];
+    $('#result').innerHTML = `<div class="card"><div class="muted">${esc(m.name)}</div>
+      <div class="big" style="color:${colour}">${score}/100 ${verdict}</div><div class="bar"><i style="width:${score}%;background:${colour}"></i></div><p>${advice}</p>
+      <h3>Why this score</h3>${sig.map(x => `<div>${x[0]}: <b>${Math.round(100 * x[1])}</b><div class="bar"><i style="width:${100 * x[1]}%"></i></div></div>`).join('')}
+      ${video ? '<h3>Frame-by-frame</h3><div style="display:flex;align-items:flex-end;gap:3px;height:100px">' + rows.map((r, i) => { const v = Math.round(100 * Math.max(r.sharp, r.seam, r.flicker)); return `<div title="Sample ${i + 1}: ${v}" style="flex:1;background:#0f172a;height:${Math.max(3, v)}%"></div>`; }).join('') + '</div>' : ''}
+      <p class="muted">Lip-sync, blink rate and audio are not analyzed in this browser version. The same face box is used for every frame.</p></div>`;
+    status.textContent = 'Done.'; log(`Forensic analyzer: ${m.name} scored ${score} (${verdict}).`);
+  } catch (e) { status.textContent = e.message; }
+  finally { $('#run').disabled = false; }
+};
+suggest();
+</script>
+</body>
+</html>
